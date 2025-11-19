@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>LifeQuest AR - Explore Your World</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#6366f1">
+    <meta name="description" content="Location-based AR game with AI-generated quests">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-content">
+            <div class="logo-container">
+                <h1 class="logo-text">LifeQuest AR</h1>
+                <div class="loading-spinner"></div>
+            </div>
+            <p class="loading-message">Initializing AR Experience...</p>
+            <div class="progress-bar">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main AR View -->
+    <div id="ar-view" class="ar-view hidden">
+        <!-- Three.js Canvas -->
+        <canvas id="ar-canvas"></canvas>
+
+        <!-- AR Overlay UI -->
+        <div class="ar-overlay">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <div class="user-info">
+                    <div class="avatar-container">
+                        <img id="user-avatar" src="/images/default-avatar.png" alt="Avatar">
+                        <div class="level-badge" id="user-level">1</div>
+                    </div>
+                    <div class="stats">
+                        <div class="xp-bar">
+                            <div id="xp-fill" class="xp-fill"></div>
+                        </div>
+                        <span id="user-xp" class="xp-text">0 XP</span>
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button id="menu-btn" class="icon-btn" aria-label="Menu">
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor" d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quest Tracker -->
+            <div id="quest-tracker" class="quest-tracker hidden">
+                <div class="quest-header">
+                    <h3 id="quest-title">Quest Name</h3>
+                    <button id="close-quest" class="close-btn">&times;</button>
+                </div>
+                <div class="quest-content">
+                    <p id="quest-description"></p>
+                    <div class="quest-progress">
+                        <div class="progress-steps" id="quest-steps"></div>
+                    </div>
+                    <div id="quest-hints" class="quest-hints"></div>
+                </div>
+            </div>
+
+            <!-- Nearby Quests Radar -->
+            <div class="quest-radar">
+                <svg id="radar-svg" viewBox="0 0 200 200" width="150" height="150">
+                    <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(99, 102, 241, 0.2)" stroke-width="2"/>
+                    <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(99, 102, 241, 0.2)" stroke-width="2"/>
+                    <circle cx="100" cy="100" r="30" fill="none" stroke="rgba(99, 102, 241, 0.2)" stroke-width="2"/>
+                    <circle cx="100" cy="100" r="5" fill="#6366f1"/>
+                    <!-- Quest markers will be added dynamically -->
+                    <g id="radar-markers"></g>
+                </svg>
+                <div class="radar-distance" id="nearest-quest-distance">
+                    <span>No quests nearby</span>
+                </div>
+            </div>
+
+            <!-- Bottom Action Bar -->
+            <div class="bottom-bar">
+                <button id="scan-btn" class="action-btn primary">
+                    <svg viewBox="0 0 24 24" width="32" height="32">
+                        <path fill="currentColor" d="M3 3v8h2V5h6V3H3zm8 18v-2h6v-6h2v8h-8zM3 21h8v-2H5v-6H3v8zm18-10V3h-8v2h6v6h2z"/>
+                    </svg>
+                    <span>Scan</span>
+                </button>
+                <button id="quests-btn" class="action-btn">
+                    <svg viewBox="0 0 24 24" width="32" height="32">
+                        <path fill="currentColor" d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                    </svg>
+                    <span>Quests</span>
+                </button>
+                <button id="inventory-btn" class="action-btn">
+                    <svg viewBox="0 0 24 24" width="32" height="32">
+                        <path fill="currentColor" d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z"/>
+                    </svg>
+                    <span>Items</span>
+                </button>
+                <button id="social-btn" class="action-btn">
+                    <svg viewBox="0 0 24 24" width="32" height="32">
+                        <path fill="currentColor" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+                    </svg>
+                    <span>Social</span>
+                </button>
+            </div>
+
+            <!-- Notification Toast -->
+            <div id="notification-toast" class="notification-toast hidden">
+                <div class="notification-icon"></div>
+                <div class="notification-content">
+                    <div class="notification-title"></div>
+                    <div class="notification-message"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AR Objects Container -->
+        <div id="ar-objects-container"></div>
+    </div>
+
+    <!-- Modal Container -->
+    <div id="modal-container" class="modal-container hidden">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 id="modal-title"></h2>
+                <button id="modal-close" class="close-btn">&times;</button>
+            </div>
+            <div id="modal-content" class="modal-content"></div>
+            <div id="modal-actions" class="modal-actions"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r158/three.min.js"></script>
+    <script src="/js/ar-engine.js" type="module"></script>
+    <script src="/js/quest-manager.js" type="module"></script>
+    <script src="/js/ui-controller.js" type="module"></script>
+    <script src="/js/api-client.js" type="module"></script>
+    <script src="/js/main.js" type="module"></script>
+</body>
+</html>
